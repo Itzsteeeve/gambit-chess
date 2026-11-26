@@ -1153,10 +1153,15 @@ html[data-motion='off'] .mode-toggle::before {
 }
 
 .result-stage {
+  position: relative;
   display: grid;
   width: 100%;
   height: 104px;
   place-items: center;
+}
+
+.result-stage > * {
+  grid-area: 1 / 1;
 }
 
 .result-stage-halo {
@@ -1166,24 +1171,112 @@ html[data-motion='off'] .mode-toggle::before {
 .result-king {
   width: 84px;
   height: 84px;
+  transform-origin: 50% 92%;
   animation: result-king-in 360ms var(--ease-out) both;
 }
 
+/* Win: the king lands with a small bounce, two thin rings spread from it. */
+.result-stage--win .result-king {
+  animation: result-king-land 760ms var(--ease-spring) 120ms both;
+}
+
+.result-ring {
+  width: 92px;
+  height: 92px;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: result-ring 1300ms var(--ease-out) 520ms both;
+}
+
+.result-ring--late {
+  animation-delay: 760ms;
+}
+
+/* Loss: your king wobbles and falls onto its side, a little dust rises. */
+.result-stage--loss .result-king {
+  animation:
+    result-king-in 300ms var(--ease-out) both,
+    result-king-fall 1200ms var(--ease-out) 380ms both;
+}
+
+.result-stage--loss .result-king .piece-art {
+  animation: result-king-dim 900ms var(--ease-out) 900ms both;
+}
+
+.result-dust {
+  position: relative;
+  width: 120px;
+  height: 104px;
+  pointer-events: none;
+}
+
+.result-dust i {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0;
+  animation: result-dust 900ms var(--ease-out) 1000ms both;
+}
+
+.result-dust i:nth-child(1) {
+  --dust-x: -38px;
+}
+
+.result-dust i:nth-child(2) {
+  --dust-x: -18px;
+  animation-delay: 1060ms;
+}
+
+.result-dust i:nth-child(3) {
+  --dust-x: 20px;
+  animation-delay: 1030ms;
+}
+
+.result-dust i:nth-child(4) {
+  --dust-x: 42px;
+  animation-delay: 1090ms;
+}
+
+/* Draw: the kings walk in from both sides and meet in the middle. */
 .result-draw-kings {
   display: flex;
   height: 96px;
   align-items: center;
   justify-content: center;
-  animation: result-king-in 360ms var(--ease-out) both;
 }
 
-.result-draw-kings .piece-art {
+.result-draw-king {
+  display: block;
   width: 84px;
   height: 84px;
+  transform-origin: 50% 92%;
 }
 
-.result-draw-kings .piece-art + .piece-art {
+.result-draw-king .piece-art {
+  width: 100%;
+  height: 100%;
+}
+
+.result-draw-king + .result-draw-king {
   margin-left: -16px;
+}
+
+.result-stage--draw .result-draw-king--w {
+  animation: result-draw-w 1000ms var(--ease-out) 120ms both;
+}
+
+.result-stage--draw .result-draw-king--b {
+  animation: result-draw-b 1000ms var(--ease-out) 120ms both;
+}
+
+.result-stage--still .result-draw-kings {
+  animation: result-king-in 360ms var(--ease-out) both;
 }
 
 @keyframes result-king-in {
@@ -1192,6 +1285,112 @@ html[data-motion='off'] .mode-toggle::before {
     transform: translateY(8px) scale(0.9);
   }
   to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes result-king-land {
+  0% {
+    opacity: 0;
+    transform: translateY(-40px) scale(0.85);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(4px) scale(1.04, 0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes result-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  20% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes result-king-fall {
+  0% {
+    transform: none;
+  }
+  16% {
+    transform: rotate(-8deg);
+  }
+  32% {
+    transform: rotate(6deg);
+  }
+  74% {
+    transform: rotate(86deg) translate(-6px, 6px);
+  }
+  86% {
+    transform: rotate(78deg) translate(-6px, 6px);
+  }
+  100% {
+    transform: rotate(82deg) translate(-6px, 6px);
+  }
+}
+
+@keyframes result-king-dim {
+  to {
+    filter: saturate(0.6) brightness(0.9);
+  }
+}
+
+@keyframes result-dust {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.4);
+  }
+  30% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dust-x, 0px)), -18px) scale(1.3);
+  }
+}
+
+@keyframes result-draw-w {
+  0% {
+    opacity: 0;
+    transform: translateX(-56px);
+  }
+  55% {
+    opacity: 1;
+    transform: translateX(6px) rotate(6deg);
+  }
+  75% {
+    transform: translateX(-2px) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes result-draw-b {
+  0% {
+    opacity: 0;
+    transform: translateX(56px);
+  }
+  55% {
+    opacity: 1;
+    transform: translateX(-6px) rotate(-6deg);
+  }
+  75% {
+    transform: translateX(2px) rotate(2deg);
+  }
+  100% {
     opacity: 1;
     transform: none;
   }

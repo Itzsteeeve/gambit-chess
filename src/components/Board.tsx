@@ -154,6 +154,16 @@ function allSquares(orientation: Color): Square[] {
   return squares
 }
 
+/**
+ * How a king takes the result: the loser's king topples, the winner's rises,
+ * both bow on a draw. Unfinished records and imported results stay still.
+ */
+export function kingFinale(outcome: GameOutcome | null, color: Color): 'victor' | 'fallen' | 'drawn' | null {
+  if (!outcome || outcome.reason === 'unfinished' || outcome.reason === 'record') return null
+  if (!outcome.winner) return 'drawn'
+  return outcome.winner === color ? 'victor' : 'fallen'
+}
+
 /** Arrow drawn by the app (hint, best move, premove) rather than the user. */
 export interface SystemArrow {
   from: Square
@@ -720,10 +730,7 @@ export function Board({
             const isMoving = movingId === piece.id
             const isRestored = restoredId === piece.id
             const isHintSource = hint && hint.from === piece.square
-            const isMated =
-              outcome?.reason === 'checkmate' &&
-              piece.type === 'k' &&
-              piece.color !== outcome.winner
+            const finale = piece.type === 'k' && !reviewing ? kingFinale(outcome, piece.color) : null
 
             const style: CSSProperties & Record<string, string | number> = isDragging
               ? {
@@ -749,7 +756,7 @@ export function Board({
                   isRestored && 'is-restored',
                   isHintSource && 'is-hint-source',
                   promotedSquare === piece.square && 'is-promoted',
-                  isMated && 'is-mated',
+                  finale && `is-${finale}`,
                 )}
                 data-piece-type={piece.type}
                 data-piece-color={piece.color}

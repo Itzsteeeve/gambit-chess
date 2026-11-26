@@ -1,5 +1,5 @@
 import type { Color } from 'chess.js'
-import { Dumbbell, Import, Play, SlidersHorizontal, Users } from 'lucide-react'
+import { Dumbbell, Import, Microscope, Play, SlidersHorizontal, Users } from 'lucide-react'
 import type { BoardThemeId } from '../game/constants'
 import { getDisplayPosition } from '../game/pieces'
 import type { GamePiece } from '../game/pieces'
@@ -21,6 +21,8 @@ interface StartScreenProps {
   onLocal: () => void
   onImport: () => void
   onTrain: () => void
+  /** Opens the analysis board. */
+  onAnalysis: () => void
   /** Unsolved training puzzles. */
   openPuzzles: number
 }
@@ -41,6 +43,7 @@ export function StartScreen({
   onLocal,
   onImport,
   onTrain,
+  onAnalysis,
   openPuzzles,
 }: StartScreenProps) {
   return (
@@ -113,6 +116,10 @@ export function StartScreen({
             <button type="button" className="text-action" onClick={onTrain}>
               <Dumbbell size={15} />
               Trénink chyb{openPuzzles > 0 ? ` (${openPuzzles})` : ''}
+            </button>
+            <button type="button" className="text-action" onClick={onAnalysis}>
+              <Microscope size={15} />
+              Analýza
             </button>
           </div>
         </div>

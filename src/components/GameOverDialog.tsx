@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { CircleAlert, Dumbbell, Flag, Handshake, Info, Plus, RotateCcw, Trophy } from 'lucide-react'
+import { CircleAlert, Dumbbell, Flag, Handshake, Info, Microscope, Plus, RotateCcw, Trophy } from 'lucide-react'
 import type { Color, Move } from 'chess.js'
 import type { GameOutcome } from '../game/notation'
 import { formatDuration, resultHeadline, resultScore, resultSubline } from '../game/notation'
@@ -44,6 +44,8 @@ interface GameOverDialogProps {
   opening?: string | null
   /** Opens the training with the mistakes of this game; absent when there are none. */
   onTrain?: () => void
+  /** Opens the game on the analysis board. */
+  onAnalyze?: () => void
 }
 
 export interface HighlightMove {
@@ -93,6 +95,7 @@ export function GameOverDialog({
   highlights = [],
   opening,
   onTrain,
+  onAnalyze,
 }: GameOverDialogProps) {
   const winner = outcome.winner
   const imported = !onRematch
@@ -104,6 +107,10 @@ export function GameOverDialog({
   const black = summarizeSide(history, ratings, 'b')
   const anyRated = white.rated + black.rated > 0
   const analysing = progress.total > 1 && progress.done < progress.total
+
+  /** How the stage plays the result; a record nobody played here stays still. */
+  const stage: 'win' | 'loss' | 'draw' | 'still' =
+    imported || outcome.reason === 'unfinished' ? 'still' : !winner ? 'draw' : humanWon ? 'win' : 'loss'
 
   const humanAccuracy = humanColor ? (humanColor === 'w' ? white : black).accuracy : null
   let accTone = 'var(--text)'
@@ -163,15 +170,34 @@ export function GameOverDialog({
         </div>
         {opening ? <p className="result-opening">{opening}</p> : null}
 
-        <div className="result-stage" aria-hidden="true">
+        <div className={cx('result-stage', `result-stage--${stage}`)} aria-hidden="true">
+          {stage === 'win' ? (
+            <>
+              <span className="result-ring" />
+              <span className="result-ring result-ring--late" />
+            </>
+          ) : null}
+          {stage === 'loss' ? (
+            <span className="result-dust">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+          ) : null}
           {winner ? (
             <div className="result-king">
-              <PieceArt type="k" color={winner} />
+              {/* After a loss it is your own king that falls. */}
+              <PieceArt type="k" color={stage === 'loss' && humanColor ? humanColor : winner} />
             </div>
           ) : (
             <div className="result-draw-kings">
-              <PieceArt type="k" color="w" />
-              <PieceArt type="k" color="b" />
+              <span className="result-draw-king result-draw-king--w">
+                <PieceArt type="k" color="w" />
+              </span>
+              <span className="result-draw-king result-draw-king--b">
+                <PieceArt type="k" color="b" />
+              </span>
             </div>
           )}
         </div>
@@ -310,6 +336,12 @@ export function GameOverDialog({
             ) : null}
 
             <div className="result-review-actions">
+              {onAnalyze ? (
+                <button type="button" className="result-review-guide-btn" onClick={() => onAnalyze()}>
+                  <Microscope size={14} />
+                  <span>Otevřít v analýze</span>
+                </button>
+              ) : null}
               {onTrain ? (
                 <button type="button" className="result-review-guide-btn" onClick={onTrain}>
                   <Dumbbell size={14} />
