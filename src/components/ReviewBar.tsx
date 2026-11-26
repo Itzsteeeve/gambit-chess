@@ -5,6 +5,7 @@ import {
   ChevronRight,
   CircleAlert,
   CornerDownLeft,
+  Microscope,
   Swords,
 } from 'lucide-react'
 import type { MoveRating } from '../game/moveRating'
@@ -26,6 +27,8 @@ interface ReviewBarProps {
   onNextMistake?: () => void
   /** Starts a new game from the shown position; absent when it cannot be played. */
   onPlayFrom?: () => void
+  /** Opens the game on the analysis board at the shown position. */
+  onAnalyze?: () => void
 }
 
 /** Replaces the board toolbar while a past position is shown. */
@@ -40,6 +43,7 @@ export function ReviewBar({
   onExit,
   onNextMistake,
   onPlayFrom,
+  onAnalyze,
 }: ReviewBarProps) {
   return (
     <div className="board-toolbar review-bar" role="toolbar" aria-label="Procházení partie">
@@ -74,6 +78,12 @@ export function ReviewBar({
         <button type="button" className="toolbar-text-button" onClick={onNextMistake} aria-label="Další chyba">
           <CircleAlert size={17} />
           <span>Další chyba</span>
+        </button>
+      ) : null}
+      {onAnalyze ? (
+        <button type="button" className="toolbar-text-button" onClick={onAnalyze} aria-label="Otevřít v analýze">
+          <Microscope size={17} />
+          <span>Analýza</span>
         </button>
       ) : null}
       {onPlayFrom ? (

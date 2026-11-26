@@ -3,6 +3,8 @@ import { Chess } from 'chess.js'
 import type { Color, Move, PieceSymbol, Square } from 'chess.js'
 import { Flag, Handshake } from 'lucide-react'
 import { AnalysisCard } from './components/AnalysisCard'
+import { AnalysisScreen } from './components/AnalysisScreen'
+import type { AnalysisSeed } from './components/AnalysisScreen'
 import { Board } from './components/Board'
 import type { CaptureFx, LegalTarget, PromotionState, SystemArrow } from './components/Board'
 import { BoardToolbar } from './components/BoardToolbar'
@@ -77,7 +79,10 @@ import { normalizeRoomCode } from './online/protocol'
 import { hasOnlineIdentity, useOnline } from './online/useOnline'
 
 type DialogId = 'new' | 'position' | 'import' | 'settings' | 'resign' | 'draw' | 'ratings' | null
-type Screen = 'home' | 'game' | 'training' | 'online'
+type Screen = 'home' | 'game' | 'training' | 'online' | 'analysis'
+
+/** Lets the kings on the board take the result before the result card covers them. */
+const RESULT_CARD_DELAY_MS = 1500
 
 interface CoachDemo {
   /** Index of the discussed move in the history. */
@@ -169,6 +174,13 @@ export default function App() {
   const [puzzles, setPuzzles] = useStoredState<Puzzle[]>('gambit.puzzles', [], isPuzzleList)
   /** Puzzle the training opens with (null = the newest unsolved one). */
   const [trainingStart, setTrainingStart] = useState<string | null>(null)
+  /** What the analysis board opens with; a new id replaces its content. */
+  const [analysisSeed, setAnalysisSeed] = useState<AnalysisSeed>(() => ({
+    id: 1,
+    startFen: DEFAULT_FEN,
+    moves: [],
+    orientation: 'w',
+  }))
 
   const engineLevel = useMemo(() => getEngineLevel(engineLevelId), [engineLevelId])
 
@@ -433,11 +445,25 @@ export default function App() {
     }
   }, [persistSession])
 
-  // Open the result card whenever a new result is produced. An imported game
-  // opens in review instead; the card stays one click away.
+  // Open the result card whenever a new result is produced, after the kings on
+  // the board have taken it (see `.piece.is-fallen` in board.css). An imported
+  // game opens in review instead; the card stays one click away.
+  const animationsRef = useRef(animations)
+  animationsRef.current = animations
   useEffect(() => {
-    setGameOverOpen(Boolean(game.outcome) && !imported)
     if (game.outcome) setPremove(null)
+    if (!game.outcome || imported) {
+      setGameOverOpen(false)
+      return
+    }
+    const still =
+      !animationsRef.current || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (still) {
+      setGameOverOpen(true)
+      return
+    }
+    const timer = window.setTimeout(() => setGameOverOpen(true), RESULT_CARD_DELAY_MS)
+    return () => window.clearTimeout(timer)
   }, [game.outcome, imported])
 
   // Track the active game duration for the result card.
@@ -1473,6 +1499,28 @@ export default function App() {
     setScreen('training')
   }, [])
 
+  /** Opens the analysis board, with the game on the board when `withGame` is set. */
+  const openAnalysis = useCallback(
+    (withGame: boolean, ply?: number) => {
+      setAnalysisSeed((previous) => ({
+        id: previous.id + 1,
+        startFen: withGame ? game.startFen : DEFAULT_FEN,
+        moves: withGame
+          ? game.history.map((move) => ({ from: move.from, to: move.to, promotion: move.promotion }))
+          : [],
+        ply: withGame ? ply : undefined,
+        orientation: withGame ? orientation : 'w',
+      }))
+      setGameOverOpen(false)
+      setDialog(null)
+      setSelected(null)
+      setPremove(null)
+      setDemo(null)
+      setScreen('analysis')
+    },
+    [game.history, game.startFen, orientation],
+  )
+
   const solvePuzzle = useCallback(
     (id: string) => {
       setPuzzles((previous) => previous.map((puzzle) => (puzzle.id === id ? { ...puzzle, solved: true } : puzzle)))
@@ -1652,6 +1700,16 @@ export default function App() {
           onSound={playSound}
           onExit={goHome}
         />
+      ) : screen === 'analysis' ? (
+        <AnalysisScreen
+          seed={analysisSeed}
+          boardTheme={boardTheme}
+          showCoordinates={showCoordinates}
+          animations={animations}
+          onSound={playSound}
+          onCopy={(text, label) => void copy(text, label)}
+          onPlayFrom={(fen) => offerPosition(fen, fenTurn(fen))}
+        />
       ) : screen === 'online' ? (
         <OnlineScreen
           online={online}
@@ -1680,6 +1738,7 @@ export default function App() {
             onLocal={() => startNewGame({ ...lastSettings, mode: 'human', handicap: 'none' })}
             onImport={openImport}
             onTrain={() => openTraining(null)}
+            onAnalysis={() => openAnalysis(false)}
             onOnline={() => {
               setOnlineUsed(true)
               setScreen('online')
@@ -1757,6 +1816,7 @@ export default function App() {
                   onExit={() => showPly(history.length)}
                   onNextMistake={nextMistake !== null ? jumpToNextMistake : undefined}
                   onPlayFrom={playFromView}
+                  onAnalyze={() => openAnalysis(true, viewPly)}
                 />
               ) : (
                 <BoardToolbar
@@ -1970,6 +2030,7 @@ export default function App() {
           highlights={highlights}
           opening={standardStart ? openingName(history) : null}
           onTrain={gamePuzzle ? () => openTraining(gamePuzzle.id) : undefined}
+          onAnalyze={history.length > 0 ? () => openAnalysis(true) : undefined}
         />
       ) : null}
 

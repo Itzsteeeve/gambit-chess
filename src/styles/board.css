@@ -296,9 +296,114 @@
   animation: promote-pop 260ms var(--ease-out);
 }
 
-.piece.is-mated .piece-lift {
-  transform: rotate(-8deg) translateY(3%);
-  transition: transform 300ms var(--ease-out);
+/* ------------------------------------------------------------------ */
+/* End of the game: the kings take the result                         */
+/* ------------------------------------------------------------------ */
+
+/* Starts once the last move has landed (MOVE_MS in Board.tsx). */
+.piece.is-fallen,
+.piece.is-victor {
+  z-index: 4;
+}
+
+/* The beaten king wobbles once and tips over onto its side. */
+.piece.is-fallen:not(.is-moving) .piece-lift {
+  transform-origin: 50% 92%;
+  animation: king-topple 1100ms var(--ease-out) 420ms both;
+}
+
+.piece.is-fallen .piece-art {
+  animation: king-dim 1100ms var(--ease-out) 420ms both;
+}
+
+/* The winner's king stands a little taller; one thin ring spreads from it. */
+.piece.is-victor:not(.is-moving) .piece-lift {
+  animation: king-rise 900ms var(--ease-out) 520ms both;
+}
+
+.piece.is-victor::after {
+  position: absolute;
+  inset: 8%;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  animation: king-ring 1200ms var(--ease-out) 640ms both;
+}
+
+/* A draw: both kings bow, then stand up again. */
+.piece.is-drawn:not(.is-moving) .piece-lift {
+  transform-origin: 50% 92%;
+  animation: king-bow 1000ms var(--ease-in-out) 420ms both;
+}
+
+.piece.is-drawn[data-piece-color='b']:not(.is-moving) .piece-lift {
+  animation-delay: 560ms;
+}
+
+@keyframes king-topple {
+  0% {
+    transform: none;
+  }
+  18% {
+    transform: rotate(-9deg);
+  }
+  34% {
+    transform: rotate(7deg);
+  }
+  78% {
+    transform: rotate(88deg) translateX(-2%);
+  }
+  88% {
+    transform: rotate(80deg) translateX(-2%);
+  }
+  100% {
+    transform: rotate(84deg) translateX(-2%);
+  }
+}
+
+@keyframes king-dim {
+  to {
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.18)) saturate(0.7) brightness(0.92);
+  }
+}
+
+@keyframes king-rise {
+  0% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-14%) scale(1.1);
+  }
+  100% {
+    transform: translateY(-5%) scale(1.05);
+  }
+}
+
+@keyframes king-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes king-bow {
+  0%,
+  100% {
+    transform: none;
+  }
+  40%,
+  60% {
+    transform: rotate(-16deg) translateY(2%);
+  }
 }
 
 @keyframes piece-in {
