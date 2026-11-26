@@ -22,6 +22,8 @@ New offline features go to `main` first and are merged into `server`.
 - **Rating animations**: every verdict lands with its own short animation in the side panel and the move list. **Brilliant** and **great** moves also have their own sounds, a wash over the coach and an effect on the board.
 - **Opening names**: the Game panel and the result dialog name the opening in Czech (about 160 positions, transpositions included).
 - **Mistake training** ("Trénink chyb" on the start screen, "Procvičit chyby" in the result dialog): your mistakes, blunders and missed wins are saved as puzzles. Find a better move; Stockfish accepts any move about as good as its own. Up to 100 puzzles are kept in this browser (imported games are not added).
+- **Puzzles** ("Úlohy"): 3,000 tactics puzzles from the Lichess puzzle database (CC0), bundled for offline play. Filter by motif (mate in 1/2/3, fork, pin, sacrifice, endgame…) and difficulty; your puzzle rating changes after every puzzle (Elo against the puzzle's rating) and the streak is tracked. Wrong moves and the shown solution count as a miss.
+- **Openings** ("Zahájení"): repertoire courses for the Italian Game, London System and Vienna Gambit (White) and the Caro-Kann (Black), each with chapters for the opponent's main replies and traps. "Naučit" shows every move with an arrow and a Czech explanation; "Procvičit" asks you to play the line from memory and schedules chapters with spaced repetition (a clean run comes back later, a mistake soon).
 - **Read aloud** (off by default): the coach speaks its comments if the browser has a Czech voice (on Windows it may need to be installed in the language settings).
 - **Evaluation bar** and **evaluation graph** in the Game panel (live) and in the result dialog; clicking the graph jumps to that move, coloured marks show blunders, mistakes and brilliant moves.
 - **Game review**: clicking a move in the list shows that position read-only (←/→, Home/End, "Back to game"). The best move arrow and the move rating are shown for the viewed position, and the coach comments on the viewed move.
@@ -60,6 +62,7 @@ npm run build        # tsc -b && vite build
 npm run preview      # preview the production build
 npm test             # vitest (game logic, engine, rating, review)
 npm run engine:copy  # re-copy the Stockfish files
+npm run puzzles:build # rebuild public/puzzles/lichess.json from the Lichess database
 ```
 
 ## Docker

@@ -1,5 +1,5 @@
 import type { Color } from 'chess.js'
-import { Dumbbell, Import, Microscope, Play, SlidersHorizontal, Users } from 'lucide-react'
+import { BookOpen, Dumbbell, Import, Microscope, Play, Puzzle, SlidersHorizontal, Users } from 'lucide-react'
 import type { BoardThemeId } from '../game/constants'
 import { getDisplayPosition } from '../game/pieces'
 import type { GamePiece } from '../game/pieces'
@@ -23,6 +23,10 @@ interface StartScreenProps {
   onTrain: () => void
   /** Opens the analysis board. */
   onAnalysis: () => void
+  /** Opens the Lichess tactics puzzles. */
+  onPuzzles: () => void
+  /** Opens the opening trainer. */
+  onOpenings: () => void
   /** Unsolved training puzzles. */
   openPuzzles: number
 }
@@ -44,6 +48,8 @@ export function StartScreen({
   onImport,
   onTrain,
   onAnalysis,
+  onPuzzles,
+  onOpenings,
   openPuzzles,
 }: StartScreenProps) {
   return (
@@ -113,15 +119,32 @@ export function StartScreen({
               <Import size={15} />
               Importovat partii
             </button>
-            <button type="button" className="text-action" onClick={onTrain}>
-              <Dumbbell size={15} />
-              Trénink chyb{openPuzzles > 0 ? ` (${openPuzzles})` : ''}
-            </button>
             <button type="button" className="text-action" onClick={onAnalysis}>
               <Microscope size={15} />
               Analýza
             </button>
           </div>
+
+          <section className="start-train" aria-labelledby="start-train-title">
+            <h2 id="start-train-title">Trénink</h2>
+            <div className="start-train-grid">
+              <button type="button" className="start-train-tile" onClick={onPuzzles}>
+                <Puzzle size={20} aria-hidden="true" />
+                <strong>Úlohy</strong>
+                <span>Taktika z Lichessu</span>
+              </button>
+              <button type="button" className="start-train-tile" onClick={onOpenings}>
+                <BookOpen size={20} aria-hidden="true" />
+                <strong>Zahájení</strong>
+                <span>Italská, Londýn, Vídeň, Caro-Kann</span>
+              </button>
+              <button type="button" className="start-train-tile" onClick={onTrain}>
+                <Dumbbell size={20} aria-hidden="true" />
+                <strong>Moje chyby{openPuzzles > 0 ? ` (${openPuzzles})` : ''}</strong>
+                <span>Pozice z tvých partií</span>
+              </button>
+            </div>
+          </section>
         </div>
         <p className="start-foot">
           <kbd>Enter</kbd> {inProgress ? 'pokračuje' : 'začne hrát'} · <kbd>N</kbd> nová partie

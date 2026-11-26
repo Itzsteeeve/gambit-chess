@@ -29,6 +29,8 @@ import { SidePanel } from './components/SidePanel'
 import { StartScreen } from './components/StartScreen'
 import { Toast } from './components/Toast'
 import { TrainingScreen } from './components/TrainingScreen'
+import { OpeningsScreen } from './components/OpeningsScreen'
+import { PuzzlesScreen } from './components/PuzzlesScreen'
 import {
   BOARD_THEMES,
   COLOR_CHOICES,
@@ -76,7 +78,7 @@ import { isBoolean, isOneOf, useStoredState } from './lib/storage'
 import { useToasts } from './lib/useToasts'
 
 type DialogId = 'new' | 'position' | 'import' | 'settings' | 'resign' | 'draw' | 'ratings' | null
-type Screen = 'home' | 'game' | 'training' | 'analysis'
+type Screen = 'home' | 'game' | 'training' | 'puzzles' | 'openings' | 'analysis'
 
 /** Lets the kings on the board take the result before the result card covers them. */
 const RESULT_CARD_DELAY_MS = 1500
@@ -1658,6 +1660,21 @@ export default function App() {
           onSound={playSound}
           onExit={goHome}
         />
+      ) : screen === 'puzzles' ? (
+        <PuzzlesScreen
+          boardTheme={boardTheme}
+          showCoordinates={showCoordinates}
+          animations={animations}
+          onSound={playSound}
+          onExit={goHome}
+        />
+      ) : screen === 'openings' ? (
+        <OpeningsScreen
+          boardTheme={boardTheme}
+          showCoordinates={showCoordinates}
+          animations={animations}
+          onSound={playSound}
+        />
       ) : screen === 'analysis' ? (
         <AnalysisScreen
           seed={analysisSeed}
@@ -1684,6 +1701,8 @@ export default function App() {
             onImport={openImport}
             onTrain={() => openTraining(null)}
             onAnalysis={() => openAnalysis(false)}
+            onPuzzles={() => setScreen('puzzles')}
+            onOpenings={() => setScreen('openings')}
             openPuzzles={puzzles.filter((puzzle) => !puzzle.solved).length}
           />
         </main>
