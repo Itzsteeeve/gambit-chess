@@ -1,5 +1,5 @@
 import type { Color } from 'chess.js'
-import { Dumbbell, Globe, Import, Microscope, Play, SlidersHorizontal, Users } from 'lucide-react'
+import { ChevronRight, Globe, Import, Microscope, Play, SlidersHorizontal, Users } from 'lucide-react'
 import type { BoardThemeId } from '../game/constants'
 import { getDisplayPosition } from '../game/pieces'
 import type { GamePiece } from '../game/pieces'
@@ -26,6 +26,10 @@ interface StartScreenProps {
   onOnline: () => void
   /** An online game is running in the background. */
   onlineInGame?: boolean
+  /** Opens the Lichess tactics puzzles. */
+  onPuzzles: () => void
+  /** Opens the opening trainer. */
+  onOpenings: () => void
   /** Unsolved training puzzles. */
   openPuzzles: number
 }
@@ -49,6 +53,8 @@ export function StartScreen({
   onAnalysis,
   onOnline,
   onlineInGame = false,
+  onPuzzles,
+  onOpenings,
   openPuzzles,
 }: StartScreenProps) {
   return (
@@ -120,20 +126,40 @@ export function StartScreen({
             </button>
             <button type="button" className="text-action" onClick={onImport}>
               <Import size={15} />
-              Importovat partii
-            </button>
-            <button type="button" className="text-action" onClick={onTrain}>
-              <Dumbbell size={15} />
-              Trénink chyb{openPuzzles > 0 ? ` (${openPuzzles})` : ''}
+              Rozebrat partii
             </button>
             <button type="button" className="text-action" onClick={onAnalysis}>
               <Microscope size={15} />
               Analýza
             </button>
           </div>
+
+          <section className="start-train" aria-labelledby="start-train-title">
+            <h2 className="settings-label" id="start-train-title">
+              Trénink
+            </h2>
+            <div className="settings-group start-train-group">
+              <button type="button" className="start-train-row" onClick={onPuzzles}>
+                <span>Úlohy</span>
+                <small>Taktika z Lichessu</small>
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+              <button type="button" className="start-train-row" onClick={onOpenings}>
+                <span>Zahájení</span>
+                <small>4 repertoáry</small>
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+              <button type="button" className="start-train-row" onClick={onTrain}>
+                <span>Moje chyby</span>
+                <small>{openPuzzles > 0 ? `${openPuzzles} k vyřešení` : 'Z tvých partií'}</small>
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+            </div>
+          </section>
         </div>
         <p className="start-foot">
-          <kbd>Enter</kbd> {inProgress ? 'pokračuje' : 'začne hrát'} · <kbd>N</kbd> nová partie
+          <kbd>Enter</kbd> {inProgress ? 'pokračuje' : 'začne hrát'} · <kbd>N</kbd> nová partie ·{' '}
+          <kbd>Ctrl V</kbd> rozebere partii z chess.com
         </p>
       </div>
     </section>

@@ -7,6 +7,7 @@ import {
   CornerDownLeft,
   Microscope,
   Swords,
+  Trophy,
 } from 'lucide-react'
 import type { MoveRating } from '../game/moveRating'
 import { MOVE_RATING_META } from '../game/moveRating'
@@ -24,6 +25,8 @@ interface ReviewBarProps {
   gameOver: boolean
   onNavigate: (ply: number) => void
   onExit: () => void
+  /** Opens the result card; replaces the exit once the game is over. */
+  onShowResult: () => void
   onNextMistake?: () => void
   /** Starts a new game from the shown position; absent when it cannot be played. */
   onPlayFrom?: () => void
@@ -41,6 +44,7 @@ export function ReviewBar({
   gameOver,
   onNavigate,
   onExit,
+  onShowResult,
   onNextMistake,
   onPlayFrom,
   onAnalyze,
@@ -95,11 +99,11 @@ export function ReviewBar({
       <button
         type="button"
         className="toolbar-result-button review-bar-exit"
-        onClick={onExit}
-        aria-label={gameOver ? 'Zpět na konec partie' : 'Zpět do hry'}
+        onClick={gameOver ? onShowResult : onExit}
+        aria-label={gameOver ? 'Zobrazit souhrn rozboru' : 'Zpět do hry'}
       >
-        <CornerDownLeft size={16} />
-        <span>{gameOver ? 'Konec partie' : 'Zpět do hry'}</span>
+        {gameOver ? <Trophy size={16} /> : <CornerDownLeft size={16} />}
+        <span>{gameOver ? 'Souhrn' : 'Zpět do hry'}</span>
       </button>
     </div>
   )

@@ -44,3 +44,9 @@ are CC BY-NC-SA 4.0 (non-commercial / share-alike). cburnett and Merida are GPLv
 ## Original work
 
 "Ivory & Onyx" vector pieces (`PieceArt.tsx`, `PieceDefs.tsx`) are part of this project.
+
+## Lichess puzzle database (`public/puzzles/lichess.json`)
+
+- Source: https://database.lichess.org/#puzzles (a selection made by `scripts/build-puzzles.mjs`)
+- License: CC0 1.0 Universal (public domain dedication), https://creativecommons.org/publicdomain/zero/1.0/
+  Attribution is not required; it is given here and in the app as a courtesy.

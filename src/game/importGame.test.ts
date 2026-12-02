@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { GameModel } from './gameModel'
 import { DEFAULT_FEN } from './handicap'
-import { isPlayablePosition, normalizePosition, parseImport } from './importGame'
+import { isPlayablePosition, looksLikeGame, normalizePosition, parseImport } from './importGame'
 import type { ImportedGame } from './importGame'
 import { groupMoves, moveLabel } from './notation'
 
@@ -62,6 +62,24 @@ describe('PGN import', () => {
 
 1. e4 { [%clk 0:03:00] } e5 { [%clk 0:03:00] } 2. Bc4?! (2. Nf3 Nc6) Nc6 $1 3. Qh5 g6 0-1`
 
+  const CHESS_COM = `[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2024.01.01"]
+[Round "-"]
+[White "alice"]
+[Black "bob"]
+[Result "1-0"]
+[CurrentPosition "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4"]
+[Timezone "UTC"]
+[ECO "C20"]
+[WhiteElo "1250"]
+[BlackElo "1240"]
+[TimeControl "180+2"]
+[Termination "alice won by checkmate"]
+[Link "https://www.chess.com/game/live/100000000"]
+
+1. e4 {[%clk 0:03:01.2]} 1... e5 {[%clk 0:03:00.1]} 2. Bc4 {[%clk 0:03:00]} 2... Nc6 {[%clk 0:02:59]} 3. Qh5 {[%clk 0:02:58]} 3... Nf6 {[%clk 0:02:57]} 4. Qxf7# {[%clk 0:02:56]} 1-0`
+
   it('reads the main line, players and result, ignoring comments and variations', () => {
     const game = gameFrom(LICHESS)
     expect(game.moves).toHaveLength(6)
@@ -110,6 +128,27 @@ describe('PGN import', () => {
 
   it('treats a record with only a position as that position', () => {
     expect(parseImport(`[SetUp "1"]\n[FEN "${ENDGAME}"]\n\n*`)).toEqual({ kind: 'position', fen: ENDGAME })
+  })
+
+  it('reads a PGN copied from the chess.com share dialog', () => {
+    const game = gameFrom(CHESS_COM)
+    expect(game.moves).toHaveLength(7)
+    expect(game.white).toBe('alice')
+    expect(game.blackElo).toBe('1240')
+    expect(game.outcome).toEqual({ winner: 'w', reason: 'checkmate' })
+    expect(game.hasMoreGames).toBe(false)
+  })
+
+  it('points to the PGN when only a chess.com link or embed code is pasted', () => {
+    expect(errorFrom('https://www.chess.com/game/live/100000000')).toContain('PGN')
+    expect(errorFrom('<iframe src="//www.chess.com/emboard?id=1"></iframe>')).toContain('PGN')
+  })
+
+  it('tells a pasted game from other text', () => {
+    expect(looksLikeGame(CHESS_COM)).toBe(true)
+    expect(looksLikeGame('https://www.chess.com/game/live/100000000')).toBe(true)
+    expect(looksLikeGame('1. e4 e5 2. Ke3')).toBe(true)
+    expect(looksLikeGame('nákup: mléko')).toBe(false)
   })
 
   it('explains what is wrong', () => {

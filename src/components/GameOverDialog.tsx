@@ -147,10 +147,10 @@ export function GameOverDialog({
           <button
             type="button"
             className={cx('button', onRematch ? 'button--ghost' : 'button--primary')}
-            onClick={() => close()}
+            onClick={() => (imported ? close(() => onReviewPly(0)) : close())}
             data-autofocus={onRematch ? undefined : true}
           >
-            Prohlédnout desku
+            {imported ? 'Projít tah po tahu' : 'Prohlédnout desku'}
           </button>
           {onRematch ? (
             <button type="button" className="button button--primary" onClick={() => close(onRematch)} data-autofocus>

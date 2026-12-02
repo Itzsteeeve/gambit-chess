@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "postinstall": "node scripts/copy-engine.mjs",
     "engine:copy": "node scripts/copy-engine.mjs",
+    "puzzles:build": "node scripts/build-puzzles.mjs",
     "test": "vitest run",
     "build:server": "vite build --ssr server/index.ts --outDir dist-server --emptyOutDir",
     "start": "node dist-server/index.js",
