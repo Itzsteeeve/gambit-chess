@@ -94,6 +94,18 @@ export function nextMistakePly(
 }
 
 /**
+ * Ply of the next key moment of either side after `afterPly`: a mistake, or a
+ * brilliant or great move. Null after the last one.
+ */
+export function nextKeyPly(history: Move[], ratings: Record<string, RatedMove>, afterPly: number): number | null {
+  const index = history.findIndex((move, i) => {
+    const rating = ratings[move.after]?.rating
+    return i + 1 > afterPly && rating !== undefined && (isMistake(rating) || rating === 'brilliant' || rating === 'great')
+  })
+  return index === -1 ? null : index + 1
+}
+
+/**
  * History indices of the costliest mistakes by `color` (`null` = either side),
  * at most `limit` of them, in game order.
  */

@@ -65,7 +65,7 @@ import { openingName } from './game/openings'
 import { premovePromotion, premoveTargets } from './game/premove'
 import { collectPuzzles, isPuzzleList, mergePuzzles } from './game/puzzles'
 import type { Puzzle } from './game/puzzles'
-import { fenTurn, highlightMoves, keyMoments, nextMistakePly } from './game/review'
+import { fenTurn, highlightMoves, keyMoments, nextKeyPly, nextMistakePly } from './game/review'
 import { useChessClock } from './game/useChessClock'
 import type { ClockSnapshot } from './game/useChessClock'
 import { clearGameSession, loadGameSession, saveGameSession } from './game/gameSession'
@@ -1505,6 +1505,13 @@ export default function App() {
         ? { label: 'Další tah', onClick: () => showPly(coachIndex + 2) }
         : { label: 'Souhrn', onClick: () => setGameOverOpen(true) }
       : undefined
+  const keyPly = imported ? nextKeyPly(history, ratings ?? {}, coachIndex + 1) : null
+  /** The review of an imported game jumps between its key moments, then to the summary. */
+  const nextMoment = !imported
+    ? undefined
+    : keyPly !== null
+      ? { label: 'Další moment', onClick: () => showPly(keyPly) }
+      : { label: 'Souhrn', onClick: () => setGameOverOpen(true) }
   const coachPending = Boolean(coachMove) && !coachRated && analyses.get(coachMove!.after)?.lines.length !== 0
 
   const speech = useSpeech()
@@ -1919,9 +1926,10 @@ export default function App() {
                   onExit={() => showPly(history.length)}
                   onFlip={handleFlip}
                   onShowResult={() => setGameOverOpen(true)}
-                  onNextMistake={nextMistake !== null ? jumpToNextMistake : undefined}
-                  onPlayFrom={playFromView}
-                  onAnalyze={() => openAnalysis(true, viewPly)}
+                  nextMoment={nextMoment}
+                  onNextMistake={!imported && nextMistake !== null ? jumpToNextMistake : undefined}
+                  onPlayFrom={imported ? undefined : playFromView}
+                  onAnalyze={imported ? undefined : () => openAnalysis(true, viewPly)}
                 />
               ) : (
                 <BoardToolbar

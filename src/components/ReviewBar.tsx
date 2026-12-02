@@ -4,6 +4,7 @@ import {
   ChevronLast,
   ChevronLeft,
   ChevronRight,
+  ChevronsRight,
   CircleAlert,
   CornerDownLeft,
   Microscope,
@@ -29,6 +30,8 @@ interface ReviewBarProps {
   onFlip: () => void
   /** Opens the result card; replaces the exit once the game is over. */
   onShowResult: () => void
+  /** The main action for an imported game, in place of the summary or exit button. */
+  nextMoment?: { label: string; onClick: () => void }
   onNextMistake?: () => void
   /** Starts a new game from the shown position; absent when it cannot be played. */
   onPlayFrom?: () => void
@@ -48,6 +51,7 @@ export function ReviewBar({
   onExit,
   onFlip,
   onShowResult,
+  nextMoment,
   onNextMistake,
   onPlayFrom,
   onAnalyze,
@@ -104,15 +108,22 @@ export function ReviewBar({
           <span>Hrát odsud</span>
         </button>
       ) : null}
-      <button
-        type="button"
-        className="toolbar-result-button review-bar-exit"
-        onClick={gameOver ? onShowResult : onExit}
-        aria-label={gameOver ? 'Zobrazit souhrn rozboru' : 'Zpět do hry'}
-      >
-        {gameOver ? <Trophy size={16} /> : <CornerDownLeft size={16} />}
-        <span>{gameOver ? 'Souhrn' : 'Zpět do hry'}</span>
-      </button>
+      {nextMoment ? (
+        <button type="button" className="toolbar-result-button review-bar-key" onClick={nextMoment.onClick}>
+          <span>{nextMoment.label}</span>
+          <ChevronsRight size={16} aria-hidden="true" />
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="toolbar-result-button review-bar-exit"
+          onClick={gameOver ? onShowResult : onExit}
+          aria-label={gameOver ? 'Zobrazit souhrn rozboru' : 'Zpět do hry'}
+        >
+          {gameOver ? <Trophy size={16} /> : <CornerDownLeft size={16} />}
+          <span>{gameOver ? 'Souhrn' : 'Zpět do hry'}</span>
+        </button>
+      )}
     </div>
   )
 }
