@@ -58,7 +58,7 @@ export function TrainingScreen({ puzzles, startId, onExit, ...rest }: TrainingSc
           <Dumbbell size={28} aria-hidden="true" />
           <h1 className="start-title">Zatím tu nic není</h1>
           <p>
-            Zahraj partii proti Stockfishi. Chyby, hrubky a promeškané výhry se sem uloží samy a můžeš si na nich
+            Zahraj partii proti Stockfishi. Chyby, hrubky a přehlédnutí se sem uloží samy a můžeš si na nich
             zkusit najít lepší tah.
           </p>
           <button type="button" className="button button--primary" onClick={onExit} autoFocus>

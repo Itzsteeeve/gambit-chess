@@ -61,7 +61,7 @@ export const MOVE_RATING_META: Record<MoveRating, MoveRatingMeta> = {
     label: 'Výborný tah',
     short: '✓',
     description: 'Téměř stejně silný tah jako nejlepší možnost.',
-    criteria: 'Velmi kvalitní tah s minimální ztrátou do 0,3 pěšce.',
+    criteria: 'Velmi kvalitní tah: šance na výhru klesne nejvýš o 3 %.',
     tone: '#96bc4b',
     category: 'positive',
   },
@@ -69,7 +69,7 @@ export const MOVE_RATING_META: Record<MoveRating, MoveRatingMeta> = {
     label: 'Dobrý tah',
     short: '✓',
     description: 'Rozumný a pevný tah, drží zdravou pozici.',
-    criteria: 'Spolehlivý lidský tah s malou ztrátou do 0,7 pěšce.',
+    criteria: 'Spolehlivý lidský tah: šance na výhru klesne nejvýš o 5 %.',
     tone: '#84a559',
     category: 'positive',
   },
@@ -77,7 +77,7 @@ export const MOVE_RATING_META: Record<MoveRating, MoveRatingMeta> = {
     label: 'Nepřesnost',
     short: '?!',
     description: 'Menší zaváhání — šlo zahrát přesněji.',
-    criteria: 'Ztráta 0,7 až 1,4 pěšce. Oslabení pozice bez bezprostředního nebezpečí.',
+    criteria: 'Šance na výhru klesne o 5 až 10 %. Oslabení pozice bez bezprostředního nebezpečí.',
     tone: '#f0c15c',
     category: 'negative',
   },
@@ -85,15 +85,15 @@ export const MOVE_RATING_META: Record<MoveRating, MoveRatingMeta> = {
     label: 'Chyba',
     short: '?',
     description: 'Výraznější ztráta výhody nebo obrany.',
-    criteria: 'Ztráta 1,4 až 3,2 pěšce. Dává soupeři iniciativu nebo ztrácí převahu.',
+    criteria: 'Šance na výhru klesne o 10 až 18 %. Dává soupeři iniciativu nebo ztrácí převahu.',
     tone: '#e68f44',
     category: 'negative',
   },
   miss: {
-    label: 'Promeškaná výhra',
+    label: 'Přehlédnutí',
     short: '✕',
-    description: 'Přehlédnutá velká šance, taktický zisk nebo mat.',
-    criteria: 'Hráč měl vyhranou pozici či matový útok a nedokázal soupeře potrestat.',
+    description: 'Soupeř chyboval, ale šance ho potrestat zůstala nevyužitá.',
+    criteria: 'Po chybě soupeře klesne šance na výhru aspoň o 15 %, nebo hráč pustí vynucený mat.',
     tone: '#e05353',
     category: 'negative',
   },
@@ -101,7 +101,7 @@ export const MOVE_RATING_META: Record<MoveRating, MoveRatingMeta> = {
     label: 'Hrubka',
     short: '??',
     description: 'Závažná chyba, která fatálně mění výsledek partie.',
-    criteria: 'Ztráta figury zadarmo, nahrávka na mat nebo pád z vyrovnané pozice do prohry.',
+    criteria: 'Šance na výhru klesne aspoň o 18 %: ztráta figury zadarmo, nahrávka na mat nebo pád do prohry.',
     tone: '#ca3431',
     category: 'negative',
   },
@@ -301,6 +301,23 @@ export function isBookMove(historySans: string[]): boolean {
   )
 }
 
+/**
+ * Accuracy of one side over a whole game from the win-probability losses of its
+ * moves. Fitted to the accuracies chess.com publishes (24 games, 360–3460 Elo).
+ */
+export function gameAccuracy(losses: number[]): number | null {
+  if (losses.length === 0) return null
+  return 100 * Math.exp((-0.07 * losses.reduce((sum, loss) => sum + loss, 0)) / losses.length)
+}
+
+/** Win-probability losses (percentage points) up to which a move earns the rating. */
+const EXCELLENT_LOSS = 3
+const GOOD_LOSS = 5
+const INACCURACY_LOSS = 10
+const MISTAKE_LOSS = 18
+/** Loss from which a chance the opponent just gave counts as missed. */
+const MISS_LOSS = 15
+
 function accuracyFromMove(cpLoss: number, winLoss: number, isBest: boolean): number {
   if (isBest) return 100
   const effectiveLoss = Math.max(winLoss, Math.min(100, cpLoss / 10))
@@ -314,11 +331,21 @@ export interface RateMoveInput {
   historySans: string[]
   before: EngineAnalysis
   after: EngineAnalysis
+  /** Win-probability loss of the opponent's move before this one; tells a miss from a blunder. */
+  previousLoss?: number
   /** False for games from a custom start position (handicap): the book does not apply. */
   allowBook?: boolean
 }
 
-export function rateMove({ move, ply, historySans, before, after, allowBook = true }: RateMoveInput): RatedMove | null {
+export function rateMove({
+  move,
+  ply,
+  historySans,
+  before,
+  after,
+  previousLoss = 0,
+  allowBook = true,
+}: RateMoveInput): RatedMove | null {
   const beforeLine = before.lines[0]
   const afterLine = after.lines[0]
   if (!beforeLine || !afterLine) return null
@@ -349,7 +376,6 @@ export function rateMove({ move, ply, historySans, before, after, allowBook = tr
   // Check mate situations
   const hadMate = typeof beforeLine.score.mate === 'number' && beforeLine.score.mate > 0
   const hasMateAfter = typeof afterScoreMover.mate === 'number' && afterScoreMover.mate > 0
-  const opponentHasMate = typeof afterLine.score.mate === 'number' && afterLine.score.mate > 0
 
   let rating: MoveRating
   if (isBook) {
@@ -371,40 +397,24 @@ export function rateMove({ move, ply, historySans, before, after, allowBook = tr
     else if (isBest || (cpLoss <= 15 && winLoss <= 1.5)) {
       rating = 'best'
     }
-    // 4. Excellent: very close to best move (<= 40 cp loss, minimal win prob loss)
-    else if (cpLoss <= 40 && winLoss <= 3.0) {
-      rating = 'excellent'
-    }
-    // 5. Good: solid reasonable move (<= 85 cp loss, small win prob loss)
-    else if (cpLoss <= 85 && winLoss <= 6.5) {
-      rating = 'good'
-    }
-    // 6. Miss: had a winning position or forced mate and gave it up to equal or slight edge
+    // 4. Miss: a forced mate let go, or the opponent's mistake left unpunished
     else if (
-      (hadMate && !hasMateAfter) ||
-      (bestWin >= 0.80 && afterWin < 0.60 && winLoss >= 18) ||
-      (bestCp >= 280 && afterCp <= 70 && cpLoss >= 200)
+      (hadMate && !hasMateAfter && winLoss >= GOOD_LOSS) ||
+      (previousLoss >= INACCURACY_LOSS && bestCp >= 0 && winLoss >= MISS_LOSS)
     ) {
       rating = 'miss'
     }
-    // 7. Blunder: true catastrophic error that decisively loses the game or hangs forced mate
-    // - walked into forced mate when not already getting mated
-    // - OR massive game-throwing blunder from an equal/winning position into a lost one
-    else if (
-      (opponentHasMate && !hadMate) ||
-      (bestCp >= -150 && afterCp <= -300 && (winLoss >= 28 || (cpLoss >= 450 && winLoss >= 20))) ||
-      (bestCp >= -100 && afterCp <= -450 && cpLoss >= 500)
-    ) {
-      rating = 'blunder'
-    }
-    // 8. Mistake: noticeable error (15-28% win prob drop, or 180-450 cp loss)
-    // Hands over an advantage or significant initiative without immediate total collapse
-    else if (winLoss >= 15 || cpLoss >= 180) {
-      rating = 'mistake'
-    }
-    // 9. Inaccuracy: mild sub-optimal drop (6.5-15% win prob drop, or 85-180 cp loss)
-    else {
+    // 5. Everything else by the win probability it costs (chess.com's expected points)
+    else if (winLoss <= EXCELLENT_LOSS) {
+      rating = 'excellent'
+    } else if (winLoss <= GOOD_LOSS) {
+      rating = 'good'
+    } else if (winLoss < INACCURACY_LOSS) {
       rating = 'inaccuracy'
+    } else if (winLoss < MISTAKE_LOSS) {
+      rating = 'mistake'
+    } else {
+      rating = 'blunder'
     }
   }
 

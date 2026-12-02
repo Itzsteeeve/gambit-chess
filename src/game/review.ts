@@ -1,6 +1,6 @@
 import type { Color, Move } from 'chess.js'
 import type { MoveRating, RatedMove } from './moveRating'
-import { winProbability, scoreToCp } from './moveRating'
+import { gameAccuracy, winProbability, scoreToCp } from './moveRating'
 import type { EngineAnalysis, EngineScore } from './uciEngine'
 
 /** Every rating, in the order the post-game summary lists them. */
@@ -26,14 +26,14 @@ export const RATING_SUMMARY_LABELS: Record<MoveRating, string> = {
   good: 'Dobré',
   book: 'Z knihy',
   inaccuracy: 'Nepřesnosti',
-  miss: 'Promeškané výhry',
+  miss: 'Přehlédnutí',
   mistake: 'Chyby',
   blunder: 'Hrubky',
 }
 
 export interface SideSummary {
   counts: Record<MoveRating, number>
-  /** Mean move accuracy (book moves excluded); null when nothing is rated yet. */
+  /** Accuracy of the side's play (see `gameAccuracy`); null when nothing is rated yet. */
   accuracy: number | null
   rated: number
   total: number
@@ -41,8 +41,7 @@ export interface SideSummary {
 
 export function summarizeSide(history: Move[], ratings: Record<string, RatedMove>, color: Color): SideSummary {
   const counts = Object.fromEntries(RATING_ORDER.map((rating) => [rating, 0])) as Record<MoveRating, number>
-  let accuracySum = 0
-  let scored = 0
+  const losses: number[] = []
   let rated = 0
   let total = 0
   for (const move of history) {
@@ -52,12 +51,9 @@ export function summarizeSide(history: Move[], ratings: Record<string, RatedMove
     if (!rating) continue
     rated += 1
     counts[rating.rating] += 1
-    if (rating.rating === 'book') continue
-    accuracySum += rating.accuracy
-    scored += 1
+    losses.push(rating.loss)
   }
-  const accuracy = rated === 0 ? null : scored === 0 ? 100 : accuracySum / scored
-  return { counts, accuracy, rated, total }
+  return { counts, accuracy: gameAccuracy(losses), rated, total }
 }
 
 /** History indices of the brilliant and great moves by `color` (`null` = either side), in game order. */
