@@ -55,7 +55,7 @@ import type { EngineLevel, GameMode } from './game/engineLevels'
 import { timeoutOutcome } from './game/gameModel'
 import { DEFAULT_FEN, HANDICAPS, handicapFen, isHandicapId } from './game/handicap'
 import type { HandicapId } from './game/handicap'
-import { isPlayablePosition } from './game/importGame'
+import { isPlayablePosition, looksLikeGame, parseImport } from './game/importGame'
 import type { ImportedGame } from './game/importGame'
 import { evalToWhite, materialBalance, MOVE_RATING_META } from './game/moveRating'
 import { capturedPieces, fenMoveNumber, moveLabel, REASON_LABELS, resultHeadline } from './game/notation'
@@ -210,6 +210,8 @@ export default function App() {
   const [promotion, setPromotion] = useState<PromotionState | null>(null)
   const [captureFx, setCaptureFx] = useState<CaptureFx | null>(null)
   const [dialog, setDialog] = useState<DialogId>(null)
+  /** Text the import dialog opens with. */
+  const [importText, setImportText] = useState('')
   const [resigningColor, setResigningColor] = useState<Color>('w')
   const [gameOverOpen, setGameOverOpen] = useState(false)
   const [durationSeconds, setDurationSeconds] = useState(() => initialSession?.durationSeconds ?? 0)
@@ -412,14 +414,18 @@ export default function App() {
   }, [persistSession])
 
   // Open the result card whenever a new result is produced, after the kings on
-  // the board have taken it (see `.piece.is-fallen` in board.css). An imported
-  // game opens in review instead; the card stays one click away.
+  // the board have taken it (see `.piece.is-fallen` in board.css). For an imported
+  // game the card is the summary of the review, so it opens right away.
   const animationsRef = useRef(animations)
   animationsRef.current = animations
   useEffect(() => {
     if (game.outcome) setPremove(null)
-    if (!game.outcome || imported) {
+    if (!game.outcome) {
       setGameOverOpen(false)
+      return
+    }
+    if (imported) {
+      setGameOverOpen(true)
       return
     }
     const still =
@@ -982,9 +988,7 @@ export default function App() {
       game.load(record)
       enterGame(untimed)
       setReviewPly(0)
-      showToast(
-        record.hasMoreGames ? 'Text obsahoval víc partií, načetla se první.' : 'Partie importována',
-      )
+      if (record.hasMoreGames) showToast('Text obsahoval víc partií, načetla se první.')
     },
     [enterGame, game, setOrientation, showToast],
   )
@@ -1006,8 +1010,34 @@ export default function App() {
 
   const openImport = useCallback(() => {
     setGameOverOpen(false)
+    setImportText('')
     setDialog('import')
   }, [])
+
+  // Ctrl+V anywhere outside a dialog: a pasted game goes straight to its review.
+  const pasteBlocked = dialog !== null || promotion !== null
+  const pasteScreen = screen === 'home' || screen === 'game' || screen === 'analysis'
+  const replacesGame = game.started && !game.outcome
+  useEffect(() => {
+    if (pasteBlocked || !pasteScreen) return
+    const handlePaste = (event: ClipboardEvent) => {
+      const target = event.target instanceof Element ? event.target : null
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+      const text = event.clipboardData?.getData('text/plain') ?? ''
+      const result = parseImport(text)
+      if (result.kind === 'error' && !looksLikeGame(text)) return
+      event.preventDefault()
+      if (result.kind !== 'error' && !replacesGame) {
+        handleImport(result)
+        return
+      }
+      setGameOverOpen(false)
+      setImportText(text)
+      setDialog('import')
+    }
+    document.addEventListener('paste', handlePaste)
+    return () => document.removeEventListener('paste', handlePaste)
+  }, [handleImport, pasteBlocked, pasteScreen, replacesGame])
 
   const lastSettings = useMemo<NewGameSettings>(
     () => ({
@@ -1773,6 +1803,7 @@ export default function App() {
                   gameOver={Boolean(game.outcome)}
                   onNavigate={showPly}
                   onExit={() => showPly(history.length)}
+                  onShowResult={() => setGameOverOpen(true)}
                   onNextMistake={nextMistake !== null ? jumpToNextMistake : undefined}
                   onPlayFrom={playFromView}
                   onAnalyze={() => openAnalysis(true, viewPly)}
@@ -1908,6 +1939,7 @@ export default function App() {
 
       {dialog === 'import' ? (
         <ImportDialog
+          initialText={importText}
           hasProgress={game.started && !game.outcome}
           onImport={handleImport}
           onClose={() => setDialog(null)}

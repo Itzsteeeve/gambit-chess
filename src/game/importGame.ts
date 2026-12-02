@@ -246,6 +246,13 @@ function positionResult(fen: string): ImportResult {
     : { kind: 'error', message: 'V této pozici už partie skončila, není co hrát.' }
 }
 
+const CHESS_COM_LINK = /\bchess\.com\/\S/i
+
+/** Pasted text that is meant as a game, even if it cannot be read (its error is worth showing). */
+export function looksLikeGame(text: string): boolean {
+  return CHESS_COM_LINK.test(text) || /^\s*\[Event\s+"/m.test(text) || /^\s*1\.\s*\S/.test(text)
+}
+
 /** Reads pasted text as either a single position (FEN) or a game record (PGN). */
 export function parseImport(text: string): ImportResult {
   const trimmed = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n').trim()
@@ -254,5 +261,13 @@ export function parseImport(text: string): ImportResult {
     const position = normalizePosition(trimmed)
     return position.ok ? positionResult(position.fen) : { kind: 'error', message: position.message }
   }
-  return parsePgn(trimmed)
+  const result = parsePgn(trimmed)
+  // A link (or the embed code) does not hold the moves, and chess.com lets no other site read them.
+  if (result.kind === 'error' && CHESS_COM_LINK.test(trimmed) && !/^\s*\[\w+\s+"/m.test(trimmed)) {
+    return {
+      kind: 'error',
+      message: 'Tohle je jen odkaz, tahy v něm nejsou. Na chess.com dej Sdílet → PGN, zkopíruj text a vlož ho sem.',
+    }
+  }
+  return result
 }

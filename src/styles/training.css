@@ -3,87 +3,38 @@
 /* ------------------------------------------------------------------ */
 
 .start-train {
+  margin-top: var(--space-6);
+}
+
+/* Rows like a settings group: label, quiet detail, chevron. */
+.start-train-row {
   display: flex;
-  margin-top: var(--space-5);
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.start-train h2 {
-  color: var(--muted);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.start-train-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
-.start-train-tile {
-  display: flex;
-  min-height: 104px;
-  padding: var(--space-3);
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--well);
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3) 0 var(--space-4);
+  align-items: center;
+  gap: var(--space-3);
   color: var(--text);
-  text-align: left;
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out),
-    transform var(--dur-press) var(--ease-out);
-}
-
-.start-train-tile svg {
-  margin-bottom: var(--space-2);
-  color: var(--primary);
-}
-
-.start-train-tile strong {
-  color: var(--text-bright);
   font-size: var(--fs-sm);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-medium);
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
-.start-train-tile span {
+.start-train-row small {
+  margin-left: auto;
   color: var(--muted);
   font-size: var(--fs-xs);
-  line-height: 1.35;
+  font-weight: var(--fw-regular);
 }
 
-.start-train-tile:hover {
-  border-color: var(--line-strong);
-  background: var(--hover-wash);
+.start-train-row svg {
+  flex: 0 0 auto;
+  color: var(--faint);
 }
 
-.start-train-tile:active {
-  transform: scale(0.98);
-}
-
-@media (max-width: 520px) {
-  .start-train-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .start-train-tile {
-    min-height: 0;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: var(--space-3);
-    align-items: center;
-  }
-
-  .start-train-tile svg {
-    grid-row: span 2;
-    margin: 0;
-  }
+.start-train-row:hover {
+  background-color: var(--hover-wash);
 }
 
 .training-strip-meta {

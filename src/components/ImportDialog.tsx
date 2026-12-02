@@ -10,17 +10,22 @@ export type ImportedContent = Exclude<ImportResult, { kind: 'error' }>
 interface ImportDialogProps {
   /** A game is under way and would be replaced. */
   hasProgress: boolean
+  /** Text pasted outside the dialog that still needs the user (an error, or a game to replace). */
+  initialText?: string
   onImport: (content: ImportedContent) => void
   onClose: () => void
 }
 
-export function ImportDialog({ hasProgress, onImport, onClose }: ImportDialogProps) {
-  const [text, setText] = useState('')
-  const [error, setError] = useState<string | null>(null)
+export function ImportDialog({ hasProgress, initialText = '', onImport, onClose }: ImportDialogProps) {
+  const [text, setText] = useState(initialText)
+  const [error, setError] = useState<string | null>(() => {
+    const result = initialText ? parseImport(initialText) : null
+    return result?.kind === 'error' ? result.message : null
+  })
 
   /** `close` animates the dialog out first; without it the import is immediate. */
-  const submit = (close?: ModalCloseFn) => {
-    const result = parseImport(text)
+  const submit = (close?: ModalCloseFn, source = text) => {
+    const result = parseImport(source)
     if (result.kind === 'error') {
       setError(result.message)
       return
@@ -31,8 +36,8 @@ export function ImportDialog({ hasProgress, onImport, onClose }: ImportDialogPro
 
   return (
     <Modal
-      title="Importovat partii"
-      description="Vlož zápis partie v PGN (třeba z Lichess nebo Chess.com) a trenér ji rozebere. Z pozice ve FEN můžeš hrát dál."
+      title="Rozebrat partii"
+      description="Na chess.com dej Sdílet → PGN, zkopíruj a vlož sem: rozbor se spustí sám. Funguje i PGN z Lichess a pozice ve FEN."
       icon={<Import size={20} />}
       onClose={onClose}
       size="md"
@@ -47,7 +52,7 @@ export function ImportDialog({ hasProgress, onImport, onClose }: ImportDialogPro
             disabled={!text.trim()}
             onClick={() => submit(close)}
           >
-            Importovat
+            Rozebrat
           </button>
         </>
       )}
@@ -70,6 +75,13 @@ export function ImportDialog({ hasProgress, onImport, onClose }: ImportDialogPro
           onChange={(event) => {
             setText(event.target.value)
             setError(null)
+          }}
+          onPaste={(event) => {
+            // A whole game pasted into the empty field needs no further click.
+            const pasted = event.clipboardData.getData('text/plain')
+            if (hasProgress || text.trim() || parseImport(pasted).kind === 'error') return
+            event.preventDefault()
+            submit(undefined, pasted)
           }}
           onKeyDown={(event) => {
             if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return

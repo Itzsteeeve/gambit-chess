@@ -29,7 +29,7 @@ New offline features go to `main` first and are merged into `server`.
 - **Game review**: clicking a move in the list shows that position read-only (←/→, Home/End, "Back to game"). The best move arrow and the move rating are shown for the viewed position, and the coach comments on the viewed move.
 - **Post-game analysis**: accuracy and the count of every rating (brilliant, great, best … blunder) for both sides, a list of the brilliant and great moves, a "Next mistake" button and up to three **key moments** with the coach's explanation. Unanalysed positions are completed in the background after the game (also in local games), with a progress indicator.
 - **Play from here** ("Hrát odsud"): while reviewing, or after a game that ended on a playable position, start a new game from the shown position. A dialog picks the opponent, level, colour and clock; "Odveta" and a level change replay the same position.
-- **Import** ("Importovat partii" on the start screen, "Import" under the move list): paste a **PGN** to open it in review with the coach, accuracies and the graph, or a **FEN** to play from that position. From a PGN only the main line of the first game is read; chess variants are refused, as are illegal positions.
+- **Import** (`Ctrl+V` anywhere on the start, game or analysis screen, "Rozebrat partii" on the start screen, "Import" under the move list): paste a **PGN** (on chess.com: Share → PGN) and the full review starts by itself: a summary with accuracies, ratings, graph and key moments, then move by move with the coach. A chess.com link holds no moves, so the app asks for the PGN. A pasted **FEN** offers a game from that position. From a PGN only the main line of the first game is read; chess variants are refused, as are illegal positions.
 - **Premoves**: while Stockfish thinks you can queue your next move (blue highlight and arrow); it plays itself once it is your turn and the move is still legal. Right click or Esc cancels it.
 - **Arrows and marks**: right-drag draws arrows, right-click draws circles; Shift = red, Ctrl = orange, Alt = blue. They disappear on the next move or left click.
 - Clocks (none, 3+2, 5+0, 10+0, 15+10), resign, draw by agreement, rematch, undo/redo, board flip, PGN and FEN to clipboard.
@@ -43,6 +43,7 @@ New offline features go to `main` first and are merged into `server`.
 
 | Key / action | Function |
 | --- | --- |
+| `Ctrl+V` | review the copied game (PGN) |
 | click or drag | move a piece (on the opponent's turn: premove) |
 | Enter / Space, arrows on the board | select a square and move from the keyboard |
 | `N` | new game |
