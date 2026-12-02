@@ -341,9 +341,8 @@ html[data-motion='off'] .app::before {
 /* Rows scroll under a frosted column header. */
 .moves-table-header {
   border-bottom-color: var(--line);
-  background: transparent;
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  backdrop-filter: blur(14px) saturate(160%);
+  /* Opaque: the panel is already blurred, so the rows would show through. */
+  background: var(--surface);
 }
 
 .move-cell {

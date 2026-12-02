@@ -24,6 +24,7 @@ import type { NewGameSettings } from './components/NewGameDialog'
 import { PieceDefs } from './components/PieceDefs'
 import { PlayerStrip } from './components/PlayerStrip'
 import { ReviewBar } from './components/ReviewBar'
+import { ReviewLoading } from './components/ReviewLoading'
 import { SettingsDialog } from './components/SettingsDialog'
 import { SidePanel } from './components/SidePanel'
 import { StartScreen } from './components/StartScreen'
@@ -82,6 +83,10 @@ type Screen = 'home' | 'game' | 'training' | 'puzzles' | 'openings' | 'analysis'
 
 /** Lets the kings on the board take the result before the result card covers them. */
 const RESULT_CARD_DELAY_MS = 1500
+/** How long the finished progress of an imported game stays before its review opens. */
+const REVIEW_READY_MS = 600
+/** The review opens anyway when the analysis stops advancing for this long. */
+const REVIEW_STALL_MS = 20_000
 
 interface CoachDemo {
   /** Index of the discussed move in the history. */
@@ -202,6 +207,8 @@ export default function App() {
   const [positionOffer, setPositionOffer] = useState<{ fen: string; color: Color } | null>(null)
   /** Set while the board shows an imported game record. */
   const [imported, setImported] = useState<ImportedGame | null>(null)
+  /** An imported game is being analysed; its review opens when that is done. */
+  const [reviewLoading, setReviewLoading] = useState(false)
 
   const [timeControl, setTimeControl] = useState<TimeControl>(() =>
     getTimeControl(initialSession?.timeControlId ?? storedTempo),
@@ -414,18 +421,14 @@ export default function App() {
   }, [persistSession])
 
   // Open the result card whenever a new result is produced, after the kings on
-  // the board have taken it (see `.piece.is-fallen` in board.css). For an imported
-  // game the card is the summary of the review, so it opens right away.
+  // the board have taken it (see `.piece.is-fallen` in board.css). An imported
+  // game opens in review instead; the card is its summary, one click away.
   const animationsRef = useRef(animations)
   animationsRef.current = animations
   useEffect(() => {
     if (game.outcome) setPremove(null)
-    if (!game.outcome) {
+    if (!game.outcome || imported) {
       setGameOverOpen(false)
-      return
-    }
-    if (imported) {
-      setGameOverOpen(true)
       return
     }
     const still =
@@ -923,6 +926,7 @@ export default function App() {
       setGameOverOpen(false)
       setDialog(null)
       setDurationSeconds(0)
+      setReviewLoading(false)
       setScreen('game')
       startTimeRef.current = null
       sound.play('ui')
@@ -975,7 +979,7 @@ export default function App() {
     ],
   )
 
-  /** Puts an imported record on the board, in review from its first position. */
+  /** Puts an imported record on the board; its review opens once Stockfish has been through it. */
   const openRecord = useCallback(
     (record: ImportedGame) => {
       const untimed = getTimeControl('none')
@@ -988,6 +992,7 @@ export default function App() {
       game.load(record)
       enterGame(untimed)
       setReviewPly(0)
+      setReviewLoading(true)
       if (record.hasMoreGames) showToast('Text obsahoval víc partií, načetla se první.')
     },
     [enterGame, game, setOrientation, showToast],
@@ -1086,6 +1091,7 @@ export default function App() {
     setDialog(null)
     setSelected(null)
     setReviewPly(null)
+    setReviewLoading(false)
     setDemo(null)
     setScreen('home')
   }, [])
@@ -1151,6 +1157,24 @@ export default function App() {
     },
     [history.length],
   )
+
+  /** Opens the review of an imported game at its first move. */
+  const openReview = useCallback(() => {
+    setReviewLoading(false)
+    showPly(1)
+  }, [showPly])
+
+  const { done: analysedCount, total: positionCount } = analysis.progress
+  const analysisStatus = analysis.status
+  useEffect(() => {
+    if (!reviewLoading) return
+    const finished = analysedCount >= positionCount
+    // Loading Stockfish itself may take long on a slow connection.
+    if (!finished && analysisStatus !== 'ready' && analysisStatus !== 'error') return
+    const delay = analysisStatus === 'error' ? 0 : finished ? REVIEW_READY_MS : REVIEW_STALL_MS
+    const timer = window.setTimeout(openReview, delay)
+    return () => window.clearTimeout(timer)
+  }, [analysedCount, analysisStatus, openReview, positionCount, reviewLoading])
 
   const openDemo = useCallback(
     (index: number, view: CoachDemo['view']) => {
@@ -1228,7 +1252,7 @@ export default function App() {
         toggleSound()
         return
       }
-      if (screen !== 'game') return
+      if (screen !== 'game' || reviewLoading) return
       if (event.key === 'f' || event.key === 'F') {
         event.preventDefault()
         handleFlip()
@@ -1286,6 +1310,7 @@ export default function App() {
     history.length,
     openNewGame,
     promotion,
+    reviewLoading,
     reviewing,
     screen,
     showPly,
@@ -1350,6 +1375,9 @@ export default function App() {
 
   const lastMove = history[history.length - 1]
   const reviewedMove = reviewing && viewPly > 0 ? history[viewPly - 1] : null
+  /** An imported game stays in review on its last move too. */
+  const inReview = reviewing || Boolean(imported)
+  const shownMove = inReview && viewPly > 0 ? history[viewPly - 1] : null
 
   const announcement = reviewing
     ? `Prohlížení: ${reviewedMove ? moveLabel(reviewedMove) : 'výchozí pozice'}.`
@@ -1383,17 +1411,16 @@ export default function App() {
     return { square, rating: rated.rating }
   }, [analysis.latestHumanMove, analysis.latestRated, history, showAnalysis])
 
-  const reviewedRating = reviewedMove ? (ratings?.[reviewedMove.after] ?? null) : null
-  const ratedBadge = reviewing
-    ? reviewedMove && reviewedRating
-      ? { square: reviewedMove.to, rating: reviewedRating.rating }
+  const shownRating = shownMove ? (ratings?.[shownMove.after] ?? null) : null
+  const ratedBadge = inReview
+    ? shownMove && shownRating
+      ? { square: shownMove.to, rating: shownRating.rating }
       : null
     : liveBadge
 
   const viewAnalysis = analysis.analyses.get(viewFen)
   const viewEval = reviewing ? evalToWhite(viewAnalysis, fenTurn(viewFen)) : analysis.currentEval
   const bestUci = reviewing ? (viewAnalysis?.bestMove ?? viewAnalysis?.lines[0]?.pv[0] ?? null) : null
-  const bestSan = reviewing ? sanOf(viewFen, bestUci) : null
 
   // ---------------------------------------------------------------- coach
   const latestHumanIndex = analysis.latestHumanMove ? history.lastIndexOf(analysis.latestHumanMove) : -1
@@ -1430,6 +1457,16 @@ export default function App() {
           text: explanationText(explanation),
         }
       : null
+  // Over a finished game the review talks about the move that was played, not about the next one.
+  const betterMove = game.outcome ? (explanation?.better ?? null) : null
+  const bestSan = game.outcome ? (betterMove?.san ?? null) : reviewing ? sanOf(viewFen, bestUci) : null
+  /** Continues the review: the next move, then the summary. */
+  const reviewNext =
+    game.outcome && inReview && history.length > 0
+      ? coachIndex + 1 < history.length
+        ? { label: 'Další tah', onClick: () => showPly(coachIndex + 2) }
+        : { label: 'Souhrn', onClick: () => setGameOverOpen(true) }
+      : undefined
   const coachPending = Boolean(coachMove) && !coachRated && analyses.get(coachMove!.after)?.lines.length !== 0
 
   const speech = useSpeech()
@@ -1592,8 +1629,8 @@ export default function App() {
     ? activeDemo.view === 'better'
       ? arrowFor(explanation?.better?.uci ?? null, 'best')
       : (demoProblem?.arrows.map((arrow) => ({ ...arrow, kind: 'threat' as const })) ?? [])
-    : reviewing
-      ? arrowFor(bestUci, 'best')
+    : inReview
+      ? arrowFor(game.outcome ? (betterMove?.uci ?? null) : bestUci, 'best')
       : threats.map((arrow) => ({ ...arrow, kind: 'threat' as const }))
   const systemMarks = demoProblem?.marks.map((square) => ({ square, tone: 'red' as const }))
 
@@ -1745,6 +1782,18 @@ export default function App() {
             openPuzzles={puzzles.filter((puzzle) => !puzzle.solved).length}
           />
         </main>
+      ) : reviewLoading ? (
+        <ReviewLoading
+          whiteName={shortName('w')}
+          blackName={shortName('b')}
+          history={history}
+          piecesAt={(ply) => positionAt(ply)?.pieces ?? game.pieces}
+          orientation={orientation}
+          boardTheme={boardTheme}
+          progress={analysis.progress}
+          starting={analysisStatus !== 'ready'}
+          onSkip={openReview}
+        />
       ) : (
         <main className="app-main">
           <section className="play-stage" aria-label="Herní deska">
@@ -1802,16 +1851,17 @@ export default function App() {
                 />
               </div>
               {renderPlayer(bottomColor)}
-              {reviewing ? (
+              {inReview ? (
                 <ReviewBar
                   ply={viewPly}
                   total={history.length}
-                  moveLabel={reviewedMove ? moveLabel(reviewedMove) : null}
-                  rating={reviewedRating?.rating ?? null}
+                  moveLabel={shownMove ? moveLabel(shownMove) : null}
+                  rating={shownRating?.rating ?? null}
                   bestSan={bestSan}
                   gameOver={Boolean(game.outcome)}
                   onNavigate={showPly}
                   onExit={() => showPly(history.length)}
+                  onFlip={handleFlip}
                   onShowResult={() => setGameOverOpen(true)}
                   onNextMistake={nextMistake !== null ? jumpToNextMistake : undefined}
                   onPlayFrom={playFromView}
@@ -1877,6 +1927,7 @@ export default function App() {
                 onShowBetter={explanation?.better ? () => openDemo(coachIndex, 'better') : undefined}
                 onRetry={canRetry ? handleRetry : undefined}
                 onBack={demoActive ? closeDemo : undefined}
+                next={reviewNext}
                 onOpenRatings={() => setDialog('ratings')}
                 voice={
                   speech.available

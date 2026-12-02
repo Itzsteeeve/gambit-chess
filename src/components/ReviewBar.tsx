@@ -1,4 +1,5 @@
 import {
+  ArrowDownUp,
   ChevronFirst,
   ChevronLast,
   ChevronLeft,
@@ -25,6 +26,7 @@ interface ReviewBarProps {
   gameOver: boolean
   onNavigate: (ply: number) => void
   onExit: () => void
+  onFlip: () => void
   /** Opens the result card; replaces the exit once the game is over. */
   onShowResult: () => void
   onNextMistake?: () => void
@@ -44,6 +46,7 @@ export function ReviewBar({
   gameOver,
   onNavigate,
   onExit,
+  onFlip,
   onShowResult,
   onNextMistake,
   onPlayFrom,
@@ -70,12 +73,17 @@ export function ReviewBar({
           <ChevronLast size={18} />
         </IconButton>
       </div>
+      {gameOver ? (
+        <IconButton label="Otočit desku (F)" onClick={onFlip} tooltipPosition="top">
+          <ArrowDownUp size={18} />
+        </IconButton>
+      ) : null}
 
       <div className="review-bar-status" aria-live="polite">
         {rating ? <MoveRatingBadge rating={rating} size="xs" /> : null}
         <span className="review-bar-move">{moveLabel ?? 'Výchozí pozice'}</span>
         {rating ? <span className="review-bar-rating">{MOVE_RATING_META[rating].label}</span> : null}
-        {bestSan ? <span className="review-bar-best">Nejlepší: {bestSan}</span> : null}
+        {bestSan ? <span className="review-bar-best">{gameOver ? 'Lepší' : 'Nejlepší'}: {bestSan}</span> : null}
       </div>
 
       {onNextMistake ? (

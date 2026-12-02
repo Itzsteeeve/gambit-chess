@@ -1430,15 +1430,6 @@ html[data-motion='off'] .mode-toggle::before {
   line-height: 1.2;
 }
 
-/* Imported games have no duration; the compound selector also holds on phones. */
-.result-stats.result-stats--three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.result-stats.result-stats--three > div:nth-child(3) {
-  border-left: 1px solid var(--line);
-}
-
 .result-review {
   display: flex;
   width: 100%;

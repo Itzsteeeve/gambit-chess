@@ -911,6 +911,22 @@
   color: var(--ink);
 }
 
+.coach-action--next {
+  display: inline-flex;
+  margin-left: auto;
+  padding-right: 6px;
+  align-items: center;
+  gap: 2px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: var(--fw-semibold);
+}
+
+.coach-action--next:hover {
+  background: var(--primary-hover);
+  color: var(--on-primary);
+}
+
 .coach-back {
   height: 28px;
   padding: 0 var(--space-2);
@@ -946,10 +962,28 @@
   font-size: 11px;
 }
 
+.analysis-accuracy > span {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.analysis-accuracy-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .analysis-accuracy strong {
-  color: var(--text-soft);
+  margin-left: auto;
+  color: var(--text-bright);
+  font-size: var(--fs-md);
   font-weight: var(--fw-semibold);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Very short desktop windows: the moves matter more than the graph. */
@@ -1486,6 +1520,127 @@
 }
 
 /* ------------------------------------------------------------------ */
+/* Analysis of a pasted game in progress                              */
+/* ------------------------------------------------------------------ */
+
+.review-loading {
+  display: grid;
+  width: min(100%, 420px);
+  gap: var(--space-6);
+  animation: glass-rise 560ms var(--ease-out) both;
+}
+
+.review-loading-board {
+  --board-size: 100%;
+  position: relative;
+  width: min(100%, 48dvh);
+  aspect-ratio: 1;
+  justify-self: center;
+  overflow: hidden;
+}
+
+.review-loading-piece,
+.review-loading-mark {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+}
+
+.review-loading-mark {
+  background: var(--board-last);
+}
+
+.review-loading-piece {
+  display: grid;
+  top: 0;
+  left: 0;
+  place-items: center;
+  transition: transform var(--dur-move) var(--ease-move);
+}
+
+.review-loading-piece .piece-art {
+  width: 88%;
+  height: 88%;
+}
+
+.review-loading-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.review-loading-copy h1 {
+  color: var(--text-bright);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+}
+
+.review-loading-players {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--text-soft);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.review-loading-players .side-dot--black {
+  margin-left: var(--space-2);
+}
+
+.review-loading-bar {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--well);
+}
+
+.review-loading-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transform-origin: left;
+  transition: transform 320ms var(--ease-out);
+}
+
+.review-loading-meta {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.review-loading-meta strong {
+  color: var(--text-bright);
+  font-weight: var(--fw-semibold);
+}
+
+[data-motion='off'] .review-loading,
+[data-motion='off'] .review-loading-piece,
+[data-motion='off'] .review-loading-bar > span {
+  animation: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-loading,
+  .review-loading-piece,
+  .review-loading-bar > span {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Review bar (replaces the toolbar while browsing)                   */
 /* ------------------------------------------------------------------ */
 
@@ -1569,7 +1724,8 @@
     padding: 0;
   }
 
-  .review-bar .toolbar-text-button span {
+  .review-bar .toolbar-text-button span,
+  .review-bar .review-bar-exit span {
     display: none;
   }
 }
@@ -1586,8 +1742,10 @@
     display: none;
   }
 
+  /* No room left for it; the coach names the move. */
   .review-bar-status {
-    padding: 0 var(--space-1);
+    visibility: hidden;
+    padding: 0;
   }
 }
 

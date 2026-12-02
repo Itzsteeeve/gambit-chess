@@ -1,4 +1,4 @@
-import { GraduationCap, Info, Volume2, VolumeX } from 'lucide-react'
+import { ChevronRight, GraduationCap, Info, Volume2, VolumeX } from 'lucide-react'
 import { useRef } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { splitNotation } from '../game/coachText'
@@ -39,6 +39,8 @@ interface CoachCardProps {
   onShowBetter?: () => void
   onRetry?: () => void
   onBack?: () => void
+  /** Continues a review of a finished game. */
+  next?: { label: string; onClick: () => void }
   onOpenRatings?: () => void
   /** Read-aloud switch; omitted when the browser has no Czech voice. */
   voice?: { enabled: boolean; onToggle: () => void }
@@ -63,6 +65,7 @@ export function CoachCard({
   onShowBetter,
   onRetry,
   onBack,
+  next,
   onOpenRatings,
   voice,
   showAnalysis = true,
@@ -214,6 +217,12 @@ export function CoachCard({
               {action.label}
             </button>
           ))}
+          {next ? (
+            <button type="button" className="coach-action coach-action--next" onClick={next.onClick}>
+              {next.label}
+              <ChevronRight size={15} aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
       ) : null}
     </section>
