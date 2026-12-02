@@ -1050,19 +1050,11 @@ export default function App() {
     setDialog('import')
   }, [])
 
-  // Ctrl+V anywhere outside a dialog: a pasted game goes straight to its review.
-  const pasteBlocked = dialog !== null || promotion !== null
-  const pasteScreen = screen === 'home' || screen === 'game' || screen === 'analysis'
   const replacesGame = game.started && !game.outcome
-  useEffect(() => {
-    if (pasteBlocked || !pasteScreen) return
-    const handlePaste = (event: ClipboardEvent) => {
-      const target = event.target instanceof Element ? event.target : null
-      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
-      const text = event.clipboardData?.getData('text/plain') ?? ''
+  /** Opens pasted text at once, or the import dialog when the user still has to decide. */
+  const receiveText = useCallback(
+    (text: string) => {
       const result = parseImport(text)
-      if (result.kind === 'error' && !looksLikeGame(text)) return
-      event.preventDefault()
       if (result.kind !== 'error' && !replacesGame) {
         handleImport(result)
         return
@@ -1070,10 +1062,26 @@ export default function App() {
       setGameOverOpen(false)
       setImportText(text)
       setDialog('import')
+    },
+    [handleImport, replacesGame],
+  )
+
+  // Ctrl+V anywhere outside a dialog: a pasted game goes straight to its review.
+  const pasteBlocked = dialog !== null || promotion !== null
+  const pasteScreen = screen === 'home' || screen === 'game' || screen === 'analysis'
+  useEffect(() => {
+    if (pasteBlocked || !pasteScreen) return
+    const handlePaste = (event: ClipboardEvent) => {
+      const target = event.target instanceof Element ? event.target : null
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+      const text = event.clipboardData?.getData('text/plain') ?? ''
+      if (parseImport(text).kind === 'error' && !looksLikeGame(text)) return
+      event.preventDefault()
+      receiveText(text)
     }
     document.addEventListener('paste', handlePaste)
     return () => document.removeEventListener('paste', handlePaste)
-  }, [handleImport, pasteBlocked, pasteScreen, replacesGame])
+  }, [pasteBlocked, pasteScreen, receiveText])
 
   const lastSettings = useMemo<NewGameSettings>(
     () => ({
@@ -1752,6 +1760,7 @@ export default function App() {
           onSound={playSound}
           onCopy={(text, label) => void copy(text, label)}
           onPlayFrom={(fen) => offerPosition(fen, fenTurn(fen))}
+          onReview={receiveText}
         />
       ) : screen === 'online' ? (
         <OnlineScreen

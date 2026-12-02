@@ -63,7 +63,12 @@ interface AnalysisScreenProps {
   onCopy: (text: string, label: string) => void
   /** Starts a game from the shown position. */
   onPlayFrom: (fen: string) => void
+  /** Opens the full review of a pasted game record. */
+  onReview: (text: string) => void
 }
+
+/** An empty board asks for a game right away. */
+const isEmptySeed = (seed: AnalysisSeed) => seed.moves.length === 0 && seed.startFen === DEFAULT_FEN
 
 function soundFor(move: Move): SoundName {
   if (move.san.includes('#') || move.san.includes('+')) return 'check'
@@ -81,6 +86,7 @@ export function AnalysisScreen({
   onSound,
   onCopy,
   onPlayFrom,
+  onReview,
 }: AnalysisScreenProps) {
   const [line, setLine] = useState<AnalysisLine>(() => createLine(seed.startFen, seed.moves, seed.ply))
   const [orientation, setOrientation] = useState<Color>(seed.orientation)
@@ -89,7 +95,7 @@ export function AnalysisScreen({
   const [selected, setSelected] = useState<Square | null>(null)
   const [promotion, setPromotion] = useState<PromotionState | null>(null)
   const [captureFx, setCaptureFx] = useState<CaptureFx | null>(null)
-  const [loadOpen, setLoadOpen] = useState(false)
+  const [loadOpen, setLoadOpen] = useState(() => isEmptySeed(seed))
   const [loadText, setLoadText] = useState('')
   const [loadError, setLoadError] = useState<string | null>(null)
   const [engineOn, setEngineOn] = useStoredState('gambit.analysis-engine', true, isBoolean)
@@ -106,6 +112,7 @@ export function AnalysisScreen({
     setBoardKey((value) => value + 1)
     setSelected(null)
     setPromotion(null)
+    setLoadOpen(isEmptySeed(seed))
   }, [seed])
 
   const node = currentNode(line)
@@ -146,6 +153,7 @@ export function AnalysisScreen({
         captureId.current += 1
         setCaptureFx({ id: captureId.current, piece: result.captured, square: result.captured.square })
       }
+      setLoadOpen(false)
       apply(result.line, result.move)
     },
     [apply, line, onSound],
@@ -220,18 +228,20 @@ export function AnalysisScreen({
     return () => window.removeEventListener('keydown', onKey)
   }, [line.nodes.length, line.ply, navigate])
 
-  const loadFromText = () => {
-    const result = parseImport(loadText)
+  /** A game gets its full review; a position goes on this board. */
+  const loadFromText = (text: string) => {
+    const result = parseImport(text)
     if (result.kind === 'error') {
       setLoadError(result.message)
       return
     }
-    const next =
-      result.kind === 'position'
-        ? createLine(result.fen)
-        : createLine(result.game.startFen ?? DEFAULT_FEN, result.game.moves, 0)
+    if (result.kind === 'game') {
+      onReview(text)
+      return
+    }
+    const next = createLine(result.fen)
     setLine(next)
-    setOrientation(result.kind === 'position' ? positionFacts(currentNode(next)).turn : 'w')
+    setOrientation(positionFacts(currentNode(next)).turn)
     setBoardKey((value) => value + 1)
     setSelected(null)
     setPromotion(null)
@@ -463,10 +473,10 @@ export function AnalysisScreen({
               className="analysis-load"
               onSubmit={(event) => {
                 event.preventDefault()
-                loadFromText()
+                loadFromText(loadText)
               }}
             >
-              <label htmlFor="analysis-load-text">Vlož FEN nebo PGN</label>
+              <label htmlFor="analysis-load-text">Vlož PGN z chess.com (Sdílet → PGN) nebo FEN</label>
               <textarea
                 id="analysis-load-text"
                 value={loadText}
@@ -474,10 +484,18 @@ export function AnalysisScreen({
                   setLoadText(event.target.value)
                   setLoadError(null)
                 }}
+                onPaste={(event) => {
+                  // A whole game or position pasted into the empty field needs no further click.
+                  const pasted = event.clipboardData.getData('text/plain')
+                  if (loadText.trim() || parseImport(pasted).kind === 'error') return
+                  event.preventDefault()
+                  loadFromText(pasted)
+                }}
                 rows={4}
                 spellCheck={false}
-                placeholder="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-                autoFocus
+                placeholder={'[Event "Live Chess"]\n[Site "Chess.com"]\n…\n1. e4 e5 2. Nf3 Nc6 …'}
+                // On a touch screen the keyboard would cover the board.
+                autoFocus={window.matchMedia('(pointer: fine)').matches}
               />
               {loadError ? (
                 <p className="analysis-load-error" role="alert">
@@ -494,7 +512,7 @@ export function AnalysisScreen({
                 </button>
                 <button type="submit" className="button button--primary" disabled={!loadText.trim()}>
                   <Import size={15} />
-                  Načíst
+                  Rozebrat
                 </button>
               </div>
             </form>
