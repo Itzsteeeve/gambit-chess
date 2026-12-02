@@ -1774,6 +1774,17 @@
   }
 }
 
+/* The only action of an imported game's review: it keeps its label at every width. */
+.review-bar .review-bar-key {
+  width: auto;
+  flex: 0 0 auto;
+  padding: 0 var(--space-4);
+}
+
+.review-bar .review-bar-key span {
+  display: inline;
+}
+
 /* ------------------------------------------------------------------ */
 /* Toast                                                              */
 /* ------------------------------------------------------------------ */

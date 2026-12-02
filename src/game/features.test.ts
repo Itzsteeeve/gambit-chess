@@ -10,6 +10,7 @@ import {
   buildEvalSeries,
   graphPoints,
   highlightMoves,
+  nextKeyPly,
   nextMistakePly,
   plyAtX,
   plyFens,
@@ -239,6 +240,9 @@ describe('review: eval series and summary', () => {
     expect(nextMistakePly(history, ratings, null, 0)).toBe(6)
     expect(highlightMoves(history, ratings, null)).toEqual([6])
     expect(highlightMoves(history, ratings, 'b')).toEqual([])
+    expect(nextKeyPly(history, ratings, 0)).toBe(6)
+    expect(nextKeyPly(history, ratings, 6)).toBe(7)
+    expect(nextKeyPly(history, ratings, 7)).toBeNull()
   })
 
   it('summary with nothing rated has null accuracy', () => {
