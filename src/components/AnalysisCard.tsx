@@ -50,7 +50,9 @@ export function AnalysisCard({
       <p className="analysis-accuracy">
         {sides.map((side) => (
           <span key={side.color}>
-            {side.name} <strong>{percent(side.accuracy)}</strong>
+            <span className={`side-dot side-dot--${side.color === 'w' ? 'white' : 'black'}`} aria-hidden="true" />
+            <span className="analysis-accuracy-name">{side.name}</span>
+            <strong>{percent(side.accuracy)}</strong>
           </span>
         ))}
       </p>

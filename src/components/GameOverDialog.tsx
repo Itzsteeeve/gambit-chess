@@ -147,7 +147,7 @@ export function GameOverDialog({
           <button
             type="button"
             className={cx('button', onRematch ? 'button--ghost' : 'button--primary')}
-            onClick={() => (imported ? close(() => onReviewPly(0)) : close())}
+            onClick={() => (imported ? close(() => onReviewPly(1)) : close())}
             data-autofocus={onRematch ? undefined : true}
           >
             {imported ? 'Projít tah po tahu' : 'Prohlédnout desku'}
@@ -170,58 +170,61 @@ export function GameOverDialog({
         </div>
         {opening ? <p className="result-opening">{opening}</p> : null}
 
-        <div className={cx('result-stage', `result-stage--${stage}`)} aria-hidden="true">
-          {stage === 'win' ? (
-            <>
-              <span className="result-ring" />
-              <span className="result-ring result-ring--late" />
-            </>
-          ) : null}
-          {stage === 'loss' ? (
-            <span className="result-dust">
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-          ) : null}
-          {winner ? (
-            <div className="result-king">
-              {/* After a loss it is your own king that falls. */}
-              <PieceArt type="k" color={stage === 'loss' && humanColor ? humanColor : winner} />
-            </div>
-          ) : (
-            <div className="result-draw-kings">
-              <span className="result-draw-king result-draw-king--w">
-                <PieceArt type="k" color="w" />
+        {imported ? null : (
+          <div className={cx('result-stage', `result-stage--${stage}`)} aria-hidden="true">
+            {stage === 'win' ? (
+              <>
+                <span className="result-ring" />
+                <span className="result-ring result-ring--late" />
+              </>
+            ) : null}
+            {stage === 'loss' ? (
+              <span className="result-dust">
+                <i />
+                <i />
+                <i />
+                <i />
               </span>
-              <span className="result-draw-king result-draw-king--b">
-                <PieceArt type="k" color="b" />
-              </span>
-            </div>
-          )}
-        </div>
+            ) : null}
+            {winner ? (
+              <div className="result-king">
+                {/* After a loss it is your own king that falls. */}
+                <PieceArt type="k" color={stage === 'loss' && humanColor ? humanColor : winner} />
+              </div>
+            ) : (
+              <div className="result-draw-kings">
+                <span className="result-draw-king result-draw-king--w">
+                  <PieceArt type="k" color="w" />
+                </span>
+                <span className="result-draw-king result-draw-king--b">
+                  <PieceArt type="k" color="b" />
+                </span>
+              </div>
+            )}
+          </div>
 
-        <div className={cx('result-stats', imported && 'result-stats--three')}>
-          <div>
-            <span>Tahy</span>
-            <strong>{history.length}</strong>
-          </div>
-          <div>
-            <span>Zajetí</span>
-            <strong>{captures}</strong>
-          </div>
-          <div>
-            <span>Šachy</span>
-            <strong>{checks}</strong>
-          </div>
-          {imported ? null : (
+        )}
+
+        {imported ? null : (
+          <div className="result-stats">
+            <div>
+              <span>Tahy</span>
+              <strong>{history.length}</strong>
+            </div>
+            <div>
+              <span>Zajetí</span>
+              <strong>{captures}</strong>
+            </div>
+            <div>
+              <span>Šachy</span>
+              <strong>{checks}</strong>
+            </div>
             <div>
               <span>Trvání</span>
               <strong>{formatDuration(durationSeconds)}</strong>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {history.length > 0 ? (
           <section className="result-review" aria-labelledby="result-review-title">
