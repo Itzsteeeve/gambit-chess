@@ -147,12 +147,12 @@ function analysis(fen: string, score: { cp?: number; mate?: number }): EngineAna
   return { fen, depth: 12, bestMove: null, lines: [{ multipv: 1, depth: 12, score, pv: [] }] }
 }
 
-function rated(rating: RatedMove['rating'], accuracy: number): RatedMove {
+function rated(rating: RatedMove['rating'], accuracy: number, loss = 0): RatedMove {
   return {
     ply: 0,
     san: '',
     rating,
-    loss: 0,
+    loss,
     accuracy,
     bestMoveSan: null,
     bestMoveUci: null,
@@ -220,19 +220,19 @@ describe('review: eval series and summary', () => {
     const ratings: Record<string, RatedMove> = {
       [history[0].after]: rated('book', 100),
       [history[1].after]: rated('book', 100),
-      [history[2].after]: rated('inaccuracy', 70),
-      [history[3].after]: rated('good', 90),
+      [history[2].after]: rated('inaccuracy', 70, 8),
+      [history[3].after]: rated('good', 90, 3),
       [history[4].after]: rated('best', 100),
-      [history[5].after]: rated('blunder', 10),
+      [history[5].after]: rated('blunder', 10, 30),
       [history[6].after]: rated('brilliant', 100),
     }
     const white = summarizeSide(history, ratings, 'w')
     expect(white.counts).toMatchObject({ book: 1, inaccuracy: 1, best: 1, brilliant: 1, great: 0, blunder: 0 })
-    expect(white.accuracy).toBeCloseTo(90)
+    expect(white.accuracy).toBeCloseTo(100 * Math.exp(-0.07 * 2))
     expect(white.total).toBe(4)
     const black = summarizeSide(history, ratings, 'b')
     expect(black.counts.blunder).toBe(1)
-    expect(black.accuracy).toBeCloseTo(50)
+    expect(black.accuracy).toBeCloseTo(100 * Math.exp(-0.07 * 11))
 
     expect(nextMistakePly(history, ratings, 'b', 0)).toBe(6)
     expect(nextMistakePly(history, ratings, 'b', 6)).toBe(6) // wraps to the only one

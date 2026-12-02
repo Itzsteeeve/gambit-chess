@@ -180,6 +180,27 @@ describe('rateMove', () => {
     expect(rated?.rating).toBe('miss')
   })
 
+  it('grades a worse move by the win probability it costs', () => {
+    const start = new Chess().fen()
+    const move = play(start, 'a3')
+    const rate = (cp: number, previousLoss?: number) =>
+      rateMove({
+        move,
+        ply: 0,
+        historySans: ['a3'],
+        before: analysis(start, [{ score: { cp: 100 }, pv: ['e2e4'] }]),
+        after: analysis(move.after, [{ score: { cp: -cp }, pv: ['e7e5'] }]),
+        previousLoss,
+      })?.rating
+    expect(rate(75)).toBe('excellent')
+    expect(rate(50)).toBe('good')
+    expect(rate(20)).toBe('inaccuracy')
+    expect(rate(-60)).toBe('mistake')
+    expect(rate(-300)).toBe('blunder')
+    // The same collapse right after the opponent's mistake is a missed chance.
+    expect(rate(-300, 25)).toBe('miss')
+  })
+
   it('returns null without engine lines', () => {
     const start = new Chess().fen()
     const move = play(start, 'e4')

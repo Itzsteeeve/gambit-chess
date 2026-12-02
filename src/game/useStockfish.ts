@@ -395,6 +395,7 @@ export function useEngineAnalysis({
         historySans: sans.slice(),
         before,
         after,
+        previousLoss: result[history[index - 1]?.after]?.loss,
         allowBook,
       })
       if (rated) result[move.after] = rated
@@ -419,17 +420,6 @@ export function useEngineAnalysis({
     !latestRated &&
     status !== 'error' &&
     !(latestHumanMove && analyses.get(latestHumanMove.after)?.lines.length === 0)
-
-  const accuracy = useMemo(() => {
-    const humanRatedMoves = history
-      .filter((m) => m.color === humanColor)
-      .map((m) => ratings[m.after])
-      .filter(Boolean)
-    if (humanRatedMoves.length === 0) return null
-    const scored = humanRatedMoves.filter((move) => move.rating !== 'book')
-    if (scored.length === 0) return 100
-    return scored.reduce((sum, move) => sum + move.accuracy, 0) / scored.length
-  }, [history, humanColor, ratings])
 
   const currentAnalysis = analyses.get(fen)
   const currentEval = useMemo(() => evalToWhite(currentAnalysis, turn), [currentAnalysis, turn])
@@ -476,7 +466,6 @@ export function useEngineAnalysis({
       latestRated,
       latestHumanMove,
       ratingPending,
-      accuracy,
       currentEval,
       currentBestMove,
       getBestMove,
@@ -487,7 +476,6 @@ export function useEngineAnalysis({
       requestAnalysis,
     }),
     [
-      accuracy,
       analyses,
       evalSeries,
       progress,
